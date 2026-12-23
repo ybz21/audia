@@ -1,0 +1,35 @@
+# Runtime data, models, recordings, SQLite DB, and TLS certs
+data/
+*.db
+*.db-wal
+*.db-shm
+*.wav
+*.mp3
+*.m4a
+*.ogg
+*.flac
+*.pem
+*.key
+
+# Python virtual environments & caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# Node / Frontend
+frontend/node_modules/
+frontend/.vite/
+npm-debug.log*
+pnpm-debug.log*
+
+# Compiled helpers & OS files
+desktop_capture/macos_helper/voxlog-audio-tap
+desktop_capture/macos_helper/audia-audio-tap
+dist/
+build/
+.DS_Store
+.env
+.env.local

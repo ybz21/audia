@@ -1,0 +1,3 @@
+# Windows 10/11 native WASAPI Loopback dependencies (zero virtual audio card needed)
+-r requirements.txt
+PyAudioWPatch>=0.2.12.6

@@ -1,0 +1,24 @@
+[project]
+name = "listener"
+version = "0.1.0"
+description = "ASR transcription, speaker diarization & voiceprint recognition, live SRT web recorder, and daily report & To-Do generator"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.32.0",
+    "python-multipart>=0.0.12",
+    "websockets>=13.0",
+    "qwen-asr>=0.0.6",
+    "faster-whisper>=1.1.0",
+    "sherpa-onnx>=1.10.30",
+    "numpy>=1.26.0",
+    "scipy>=1.13.0",
+    "scikit-learn>=1.5.0",
+    "soundfile>=0.12.1",
+    "httpx>=0.27.0",
+    "pydantic>=2.9.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
