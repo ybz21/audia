@@ -1,0 +1,83 @@
+* XinLiQiu v3.1 (v3.1.1 Power-Hardened) Full Power-On, Surge & USB-to-Battery Failover
+* Fixes verified: U3 TP4057 PROG=Pin6 (196mA charge), R5=5.1k (fast Q2 Gate discharge)
+
+* --- USB-C 5V Input (Hot-plug at t=0.5ms, Unplug at t=22ms) ---
+Vusb_src usb_raw 0 PULSE(0 5.0 0.5m 100u 100u 21.5m 200m)
+Susb usb_raw usb_cable usb_ctrl 0 SW_USB
+Vusb_ctrl usb_ctrl 0 PULSE(0 5.0 0.5m 1u 1u 21.5m 200m)
+.model SW_USB SW(Ron=0.10 Roff=10Meg Vt=2.5)
+Lusb usb_cable v5v 0.5u
+* FIXED R5 = 5.1k (was 100k) -> fast Q2 Gate discharge when USB unplugged!
+R5 v5v 0 5.1k
+C1 v5v c1_esr 10u
+Rc1 c1_esr 0 0.02
+
+* --- LiPo Battery 3.7V (380mAh) + C2 + BAT_ADC Divider (R6/R7/C6) ---
+Vbat_cell bat_int 0 DC 3.70
+Rbat bat_int vbat 0.08
+C2 vbat c2_esr 10u
+Rc2 c2_esr 0 0.02
+R6 vbat bat_adc 100k
+R7 bat_adc 0 100k
+C6 bat_adc 0 1u IC=1.85
+
+* --- U3 TP4057 Charger (FIXED: PROG=Pin6 R3=5.1k -> ~196mA when V5V>4.2V) ---
+Bchg_in v5v 0 I = (v(v5v) > 4.2) ? 0.196 : 0
+Bchg_out 0 vbat I = (v(v5v) > 4.2) ? 0.196 : 0
+* Charging status LED D2 (KT-0603R) + R4=5.1k
+Vled_sense v5v r4_top DC 0
+R4 r4_top chg_led_a 5.1k
+D2 chg_led_a chg_stat D_LED_RED
+.model D_LED_RED D(Is=1e-18 N=1.8 Rs=5)
+Schg chg_stat 0 v5v 0 SW_CHG
+.model SW_CHG SW(Ron=5 Roff=10Meg Vt=4.2)
+
+* --- Power Path OR-ing: D1 (B5819W Schottky) + Q2 (AO3401A P-MOSFET) ---
+D1 v5v vsys D_B5819W
+.model D_B5819W D(Is=15u N=1.06 Rs=0.18 Cjo=110p)
+
+M_Q2 vbat v5v vsys vsys PMOS_AO3401A
+D_Q2_body vbat vsys D_BODY
+.model PMOS_AO3401A PMOS(Level=1 Vto=-0.9 Kp=35 Rd=0.025 Rs=0.025)
+.model D_BODY D(Is=1e-10 N=1.1 Rs=0.08)
+
+C3 vsys c3_esr 10u
+Rc3 c3_esr 0 0.02
+
+* --- U4 AP2112K-3.3 LDO (3.3V, 600mA rated, 850mA current limit, 250mV dropout @ 600mA) ---
+Rldo_iq vsys 0 65k
+Bldo vsys v33_int I = min(0.85, max(0, (min(3.30, max(0, v(vsys) - 0.15)) - v(v33_int)) * 8.0))
+Rldo_out v33_int v3v3 0.05
+
+* --- +3V3 Rail Decoupling (~36uF effective at 3.3V) ---
+C3v3_eff v3v3 c3v3_esr 36u
+Rc3v3 c3v3_esr 0 0.015
+
+* --- FB1 (UPZ1608U601-1R3TF) -> 3V3_ANA (ES7210 + 4x Goertek Mics ~15mA) ---
+Rfb_dcr v3v3 fb_mid 0.15
+Lfb fb_mid v3v3_ana 0.6u
+Rfb_loss fb_mid v3v3_ana 120
+Cana v3v3_ana cana_esr 9u
+Rcana cana_esr 0 0.02
+Iana v3v3_ana 0 DC 0.015
+
+* --- ESP32-S3 Reset RC: R8=5.1k + C9=1uF ---
+R8 v3v3 esp_en 5.1k
+C9 esp_en 0 1u
+
+* --- LCD Backlight: T128HC-C16-08-TP (2x parallel white LEDs, VF~2.95V@35mA) + R11=10ohm + Q1 AO3400A ---
+Vbl_gpio lcd_bl 0 PULSE(0 3.3 12m 10u 10u 60m 200m)
+R12 lcd_bl 0 100k
+Vbl_sense v3v3 bl_anode DC 0
+D_bl bl_anode lcd_ledk D_WLED2P
+.model D_WLED2P D(Is=2e-18 N=3.2 Rs=2.5)
+R11 lcd_ledk lcd_bl_d 10
+M_Q1 lcd_bl_d lcd_bl 0 0 NMOS_AO3400A
+.model NMOS_AO3400A NMOS(Level=1 Vto=1.0 Kp=40 Rd=0.015 Rs=0.015)
+
+* --- Dynamic Digital Load (ESP32-S3 + LCD + IMU + TF Card) ---
+* t=0..8ms: 15mA boot idle; t=8..15ms: 150mA active; t=15..20ms: 420mA Wi-Fi TX + TF surge; t>20ms: 180mA
+Idig v3v3 0 PWL(0 0.005 8m 0.015 8.1m 0.150 15m 0.150 15.1m 0.420 20m 0.420 20.1m 0.180 80m 0.180)
+
+.tran 25u 75m uic
+.end
