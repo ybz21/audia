@@ -3,6 +3,12 @@
 **ESP32-S3 + 4 麦阵列 + 1.28" 圆形触屏 + 6 轴 IMU + TF 卡录音领夹**  
 Ø44.0 mm 4 层板（已通过嘉立创 4 层免费券打样校验 `¥0`），配套 3D 打印磁吸领夹外壳与双次加热台手工焊接指南。
 
+
+<p align="center">
+  <img src="./04_效果图与仿真/pcb_3d_top_full.png" width="48%" alt="PCB 3D Top" />
+  <img src="./04_效果图与仿真/pcb_3d_top_signature.png" width="48%" alt="PCB 3D Signature" />
+</p>
+
 ---
 
 ## 📁 目录结构（极简 5 目录，历史冗余已清空）
@@ -53,6 +59,6 @@
 
 ## 🔥 3 步快速开始
 
-1. **PCB 打样**：上传 [XinLiQiu_v3_2_Gerber.zip](file:///c:/Users/yanbi/Desktop/心力球/01_打样生产文件/v3.2_当前打样版/XinLiQiu_v3_2_Gerber.zip) 至嘉立创（4 层 / 1.6mm / FR-4 / 过孔盖油，顺手加购 0.12mm 顶层无框钢网）。
-2. **备料与外壳**：立创商城导入 [XinLiQiu_v3_2_BOM.csv](file:///c:/Users/yanbi/Desktop/心力球/01_打样生产文件/v3.2_当前打样版/XinLiQiu_v3_2_BOM.csv)；3D 打印上传 `03_3D打印外壳_STL/` 前 4 个 STL。
-3. **双次加热台焊接**：打开 [XinLiQiu_v3_2_焊接演示指南.pptx](file:///c:/Users/yanbi/Desktop/心力球/02_焊接与组装手册/XinLiQiu_v3_2_焊接演示指南.pptx) 或 [XinLiQiu_v3_2_焊接交互手册.html](file:///c:/Users/yanbi/Desktop/心力球/02_焊接与组装手册/XinLiQiu_v3_2_焊接交互手册.html)，备 `Sn63Pb37 (183℃)` + `Sn42Bi58 (138℃)` + `2mm 导热硅胶垫`，按 8 页步骤一步步焊完点亮！
+1. **PCB 打样**：上传 [XinLiQiu_v3_2_Gerber.zip](./01_打样生产文件/v3.2_当前打样版/XinLiQiu_v3_2_Gerber.zip) 至嘉立创（4 层 / 1.6mm / FR-4 / 过孔盖油，顺手加购 0.12mm 顶层无框钢网）。
+2. **备料与外壳**：立创商城导入 [XinLiQiu_v3_2_BOM.csv](./01_打样生产文件/v3.2_当前打样版/XinLiQiu_v3_2_BOM.csv)；3D 打印上传 `03_3D打印外壳_STL/` 前 4 个 STL。
+3. **双次加热台焊接**：打开 [XinLiQiu_v3_2_焊接演示指南.pptx](./02_焊接与组装手册/XinLiQiu_v3_2_焊接演示指南.pptx) 或 [XinLiQiu_v3_2_焊接交互手册.html](./02_焊接与组装手册/XinLiQiu_v3_2_焊接交互手册.html)，备 `Sn63Pb37 (183℃)` + `Sn42Bi58 (138℃)` + `2mm 导热硅胶垫`，按 8 页步骤一步步焊完点亮！
