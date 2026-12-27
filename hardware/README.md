@@ -3,15 +3,9 @@
 **ESP32-S3 + 4 麦阵列 + 1.28" 圆形触屏 + 6 轴 IMU + TF 卡录音领夹**  
 Ø44.0 mm 4 层板（已通过嘉立创 4 层免费券打样校验 `¥0`），配套 3D 打印磁吸领夹外壳与双次加热台手工焊接指南。
 
-
-<p align="center">
-  <img src="./04_效果图与仿真/pcb_3d_top_full.png" width="48%" alt="PCB 3D Top" />
-  <img src="./04_效果图与仿真/pcb_3d_top_signature.png" width="48%" alt="PCB 3D Signature" />
-</p>
-
 ---
 
-## 📁 目录结构（极简 5 目录，历史冗余已清空）
+## 目录结构（硬件 + 固件全栈，历史冗余已清空）
 
 ```text
 心力球/
@@ -21,8 +15,8 @@
 │   ├── v2.0_初版双排线/                         ← 嘉立创初版工程快照 (.eprj2)
 │   ├── v3.0_单16P屏+IMU/                        ← 单 16P 触屏 + QMI8658A 工程快照 (.epro2)
 │   ├── v3.1_加TF卡槽/                           ← 加 TF-01A 卡槽与电源仿真修正快照 (.epro2)
-│   └── v3.2_当前打样版/                         ← ★ 当前最终打样包（Gerber / BOM / CPL / STEP）
-├── 02_焊接与组装手册/                           ← 焊接时直接打开对照！
+│   └── v3.2_当前打样版/                         ← 当前最终打样包（Gerber / BOM / CPL / STEP）
+├── 02_焊接与组装手册/                           ← 焊接时直接打开对照
 │   ├── XinLiQiu_v3_2_焊接演示指南.pptx          ← 8 页纯图解 PowerPoint 演示文稿（WPS/Office 放映）
 │   ├── XinLiQiu_v3_2_焊接交互手册.html          ← 离线网页版 PPT 播放器 + 70 颗交互定位图 + 进度勾选
 │   └── 打样与焊接参数清单.md                    ← 文字版打样参数、采购与测试清单
@@ -39,10 +33,15 @@
 │   ├── pcb_2d_bottom_realview.png              ← 底层 2D 实物镜像图（Bottom · 正向可读 · 16 颗）
 │   ├── product_hero_concept.jpg                ← 整机外观概念图
 │   └── power_on_sim.cir / power_on_sim.raw     ← Ngspice-46 上电与拔插电源瞬态仿真
-└── 05_生成脚本/                                 ← 源码脚本（修改外壳尺寸/重导出手册用）
-    ├── generate_enclosure_stl.py
-    ├── build_soldering_manual_html.py
-    └── build_soldering_ppt.py
+├── 05_生成脚本/                                 ← 源码脚本（修改外壳尺寸/重导出手册用）
+│   ├── generate_enclosure_stl.py
+│   ├── build_soldering_manual_html.py
+│   └── build_soldering_ppt.py
+└── 06_固件软件_v3.2/                            ← v3.2 完整 ESP32-S3 嵌入式固件 + 圆形屏幕交互模拟器
+    ├── platformio.ini / partitions_16MB.csv    ← PlatformIO 一键编译烧录配置 (16MB Flash + 8MB PSRAM)
+    ├── ui_simulator.html                       ← 浏览器离线预览 1.28" 圆形 5 屏 UI 与焊接自检
+    ├── docs/ARCHITECTURE.md                    ← 软件架构、网表核对引脚表与 Audia 协议对接文档
+    └── include/ & src/                         ← ES7210/GC9A01/CST816D/QMI8658A/TF/Audia HTTPS+WSS/BLE 源码
 ```
 
 ---

@@ -1,0 +1,438 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>心力球 XinLiQiu v3.2 — 1.28" 圆形界面与固件交互模拟器</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #ffffff; --border: #e5e7eb;
+    --ink: #18181b; --muted: #71717a; --red: #dc2626; --green: #10b981; --amber: #f59e0b; --blue: #3b82f6;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    padding: 24px;
+  }
+  .page { max-width: 1080px; margin: 0 auto; }
+  .header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 20px; border-bottom: 1px solid var(--border); padding-bottom: 14px; }
+  .header h1 { margin: 0; font-size: 20px; font-weight: 600; letter-spacing: -0.02em; }
+  .header .meta { font-size: 13px; color: var(--muted); }
+  .layout { display: grid; grid-template-columns: 360px 1fr; gap: 24px; align-items: start; }
+  @media (max-width: 820px) { .layout { grid-template-columns: 1fr; } }
+
+  /* Hardware Device Bezel */
+  .device-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+    padding: 28px 20px 22px; display: flex; flex-direction: column; align-items: center;
+  }
+  .bezel-wrap { position: relative; width: 280px; height: 280px; display: flex; align-items: center; justify-content: center; }
+  .bezel {
+    width: 274px; height: 274px; border-radius: 50%;
+    background: #14161a; border: 4px solid #2b2e35;
+    box-shadow: 0 18px 40px rgba(0,0,0,0.22), inset 0 2px 6px rgba(255,255,255,0.08);
+    display: flex; align-items: center; justify-content: center; position: relative;
+  }
+  canvas#lcd {
+    width: 240px; height: 240px; border-radius: 50%; cursor: pointer;
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,0.06);
+  }
+  .mic-hole {
+    position: absolute; width: 6px; height: 6px; border-radius: 50%; background: #050506;
+    border: 1px solid #3a3e47; cursor: pointer; title: "Tap mic hole";
+  }
+  .mic-1 { top: 24px; right: 24px; }
+  .mic-2 { top: 24px; left: 24px; }
+  .mic-3 { bottom: 24px; left: 24px; }
+  .mic-4 { bottom: 24px; right: 24px; }
+  .sw1-btn {
+    position: absolute; left: -6px; top: 96px; width: 10px; height: 42px;
+    background: #3f434c; border: 1px solid #525763; border-radius: 4px 0 0 4px;
+    cursor: pointer; transition: transform 0.08s, background 0.12s;
+  }
+  .sw1-btn:hover { background: #585d68; }
+  .sw1-btn:active { transform: translateX(2px); background: var(--red); }
+  .usbc-port {
+    position: absolute; bottom: -2px; left: 50%; transform: translateX(-50%);
+    width: 34px; height: 5px; background: #2d3138; border-radius: 2px;
+  }
+  .hw-caption { font-size: 12px; color: var(--muted); margin-top: 14px; text-align: center; line-height: 1.6; }
+
+  /* Controls & Inspector */
+  .panel { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 18px 20px; margin-bottom: 16px; }
+  .panel h2 { margin: 0 0 12px; font-size: 13px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+  .btn-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  button.ctl {
+    background: var(--ink); color: #fff; border: 1px solid var(--ink); border-radius: 8px;
+    padding: 8px 13px; font-size: 13px; cursor: pointer; font-weight: 500;
+  }
+  button.ctl.sec { background: #fff; color: var(--ink); border-color: #d4d4d8; }
+  button.ctl.red { background: var(--red); border-color: var(--red); }
+  button.ctl:hover { opacity: 0.9; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+  .kv { background: #fafafa; border: 1px solid #f0f0f2; border-radius: 8px; padding: 10px 12px; font-size: 12px; }
+  .kv .k { color: var(--muted); display: block; margin-bottom: 2px; }
+  .kv .v { font-weight: 600; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 13px; }
+  .log {
+    background: #0f1115; color: #d4d4d8; border-radius: 10px; padding: 12px;
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 12px;
+    height: 145px; overflow-y: auto; line-height: 1.5;
+  }
+  .log .t { color: #71717a; }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="header">
+    <div>
+      <h1>心力球 XinLiQiu v3.2 — 圆形屏幕交互与硬件自检模拟器</h1>
+      <div class="meta">1.28" 240×240 GC9A01 + CST816D + ES7210 4麦阵列 + QMI8658A + 声记 Audia 协议联动预览</div>
+    </div>
+    <div class="meta">design by ybz / FW v1.0.0</div>
+  </div>
+
+  <div class="layout">
+    <div class="device-card">
+      <div class="bezel-wrap">
+        <div class="sw1-btn" id="sw1" title="SW1 侧键（短按息屏/打标，双击或长按启停录音）"></div>
+        <div class="bezel">
+          <div class="mic-hole mic-1" onclick="tapMic(0)" title="MK1 拾音孔（点击模拟敲击测试）"></div>
+          <div class="mic-hole mic-2" onclick="tapMic(1)" title="MK2 拾音孔（点击模拟敲击测试）"></div>
+          <div class="mic-hole mic-3" onclick="tapMic(2)" title="MK3 拾音孔（点击模拟敲击测试）"></div>
+          <div class="mic-hole mic-4" onclick="tapMic(3)" title="MK4 拾音孔（点击模拟敲击测试）"></div>
+          <canvas id="lcd" width="240" height="240"></canvas>
+          <div class="usbc-port" title="USB-C 充电/烧录/串口日志"></div>
+        </div>
+      </div>
+      <div class="hw-caption">
+        直接点击圆形屏幕操作，或按左侧实体键 <b>SW1</b><br>
+        在「HW SELF-TEST」页可点 4 个角上的黑色麦孔模拟敲击验证
+      </div>
+    </div>
+
+    <div>
+      <div class="panel">
+        <h2>快速切换 5 屏与实体动作</h2>
+        <div class="btn-row">
+          <button class="ctl sec" onclick="go('HOME')">1. 主界面 HOME</button>
+          <button class="ctl red" onclick="toggleRec()">2. 一键录音 / 停止</button>
+          <button class="ctl sec" onclick="go('SYNC')">3. Audia 同步队列</button>
+          <button class="ctl sec" onclick="go('SETTINGS')">4. 快捷设置</button>
+          <button class="ctl sec" onclick="go('SELFTEST')">5. 焊接硬件自检</button>
+        </div>
+        <div class="btn-row" style="margin-top:8px">
+          <button class="ctl sec" onclick="triggerSync()">触发 Audia 上传</button>
+          <button class="ctl sec" onclick="simulateSpeech()">模拟人声输入 / 说话人字幕</button>
+          <button class="ctl sec" onclick="toggleAudia()">切换 Audia 在线状态</button>
+          <button class="ctl sec" onclick="pressSw1Short()">短按 SW1 (书签/息屏)</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>实时遥测与 v3.2 硬件引脚绑定</h2>
+        <div class="grid-2">
+          <div class="kv"><span class="k">工作模式 / Audia 对接</span><span class="v" id="kv-mode">OFFLINE + AUTO SYNC</span></div>
+          <div class="kv"><span class="k">电池 / 续航估算</span><span class="v" id="kv-bat">82% (3.99V) / ~4.8h</span></div>
+          <div class="kv"><span class="k">4 麦 TDM 阵列 (ES7210 @ 0x40)</span><span class="v">GPIO16/17/18/15 (16kHz)</span></div>
+          <div class="kv"><span class="k">屏幕 + 触控 (GC9A01 + CST816D)</span><span class="v">SPI2 80MHz / I2C 0x15</span></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>USB-CDC 串口日志与协议事件</h2>
+        <div class="log" id="log"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const C = {
+  bg: '#0b0c0e', card: '#181a1f', border: '#32353b',
+  white: '#ffffff', muted: '#9ca3af', dim: '#5b6068',
+  red: '#dc2626', redDim: '#5a1616', green: '#10b981', amber: '#f59e0b', blue: '#3b82f6'
+};
+
+const st = {
+  screen: 'HOME',
+  recording: false,
+  recSec: 0,
+  bookmarks: 0,
+  audiaOnline: true,
+  apActive: false,
+  syncModes: ['OFF+SYNC', 'LIVE WS', 'OFFLINE'],
+  syncModeIdx: 0,
+  briIdx: 1,
+  briVals: [35, 75, 100],
+  batteryPct: 82,
+  batteryVolt: 3.99,
+  pending: 2,
+  uploading: false,
+  uploadPct: 0,
+  sdFreeMB: 28410,
+  waveform: new Array(32).fill(0.08),
+  micDb: [-48, -46, -49, -47],
+  liveSpeaker: '',
+  touchX: 120, touchY: 120,
+  sw1Count: 0,
+  pitch: 4, roll: -3,
+  speechBurst: 0
+};
+
+const cv = document.getElementById('lcd');
+const ctx = cv.getContext('2d');
+const logEl = document.getElementById('log');
+
+function log(msg) {
+  const ts = new Date().toTimeString().slice(0, 8);
+  logEl.innerHTML += `<div><span class="t">[${ts}]</span> ${msg}</div>`;
+  logEl.scrollTop = logEl.scrollHeight;
+}
+
+function go(s) {
+  st.screen = s;
+  log(`UI -> ${s}`);
+}
+
+function toggleRec() {
+  if (!st.recording) {
+    st.recording = true; st.recSec = 0; st.bookmarks = 0; st.liveSpeaker = '';
+    st.screen = 'RECORDING';
+    const isLive = st.syncModeIdx === 1 && st.audiaOnline;
+    log(`[REC] Start -> /rec/XLQ_${new Date().toISOString().slice(0,10).replace(/-/g,'')}.wav` + (isLive ? ' + WSS /ws/realtime' : ' (SD only)'));
+  } else {
+    st.recording = false;
+    st.screen = 'HOME';
+    if (st.syncModeIdx !== 1 || !st.audiaOnline) st.pending++;
+    log(`[REC] Saved (${st.recSec}s, ${st.bookmarks} marks). Pending uploads: ${st.pending}`);
+    if (st.syncModeIdx === 0 && st.audiaOnline) triggerSync();
+  }
+}
+
+function triggerSync() {
+  if (st.uploading || st.pending === 0 || !st.audiaOnline) {
+    log('[SYNC] Skipped (already syncing, no pending files, or Audia offline)');
+    return;
+  }
+  st.uploading = true; st.uploadPct = 0;
+  log('[SYNC] POST https://192.168.1.100:8900/api/recordings/upload (4KB stream)...');
+  const iv = setInterval(() => {
+    st.uploadPct += 8;
+    if (st.uploadPct >= 100) {
+      clearInterval(iv);
+      st.uploading = false; st.uploadPct = 100;
+      st.pending = Math.max(0, st.pending - 1);
+      log(`[SYNC] 200 OK -> Transcribed by Qwen3-ASR + 704d Voiceprint. Remaining: ${st.pending}`);
+    }
+  }, 140);
+}
+
+function simulateSpeech() {
+  st.speechBurst = 28;
+  const spks = ['本人', '说话人 1', '说话人 2'];
+  if (st.recording && st.syncModeIdx === 1 && st.audiaOnline) {
+    st.liveSpeaker = spks[Math.floor(Math.random() * spks.length)];
+    log(`[WSS] Subtitle event -> speaker_label="${st.liveSpeaker}"`);
+  } else {
+    log('[MIC] Simulated speech burst across 4-mic array');
+  }
+}
+
+function tapMic(idx) {
+  st.micDb[idx] = -6;
+  st.speechBurst = 10;
+  log(`[SELFTEST] Tap detected on MK${idx + 1} (-6.0 dBFS)`);
+}
+
+function toggleAudia() {
+  st.audiaOnline = !st.audiaOnline;
+  log(`[NET] GET /api/health -> ${st.audiaOnline ? '200 OK (Audia Online)' : 'OFFLINE'}`);
+}
+
+function pressSw1Short() {
+  st.sw1Count++;
+  if (st.recording) {
+    st.bookmarks++;
+    log(`[SW1] Bookmark #${st.bookmarks} @ ${String(Math.floor(st.recSec/60)).padStart(2,'0')}:${String(st.recSec%60).padStart(2,'0')}`);
+  } else {
+    log(`[SW1] Short press #${st.sw1Count}`);
+  }
+}
+
+document.getElementById('sw1').addEventListener('click', () => {
+  if (st.recording) pressSw1Short();
+  else toggleRec();
+});
+
+cv.addEventListener('click', (e) => {
+  const r = cv.getBoundingClientRect();
+  const x = Math.round((e.clientX - r.left) * 240 / r.width);
+  const y = Math.round((e.clientY - r.top) * 240 / r.height);
+  st.touchX = x; st.touchY = y;
+  const d2 = (x - 120) ** 2 + (y - 120) ** 2;
+
+  if (st.screen === 'HOME') {
+    if (d2 <= 48 * 48) toggleRec();
+    else if (y > 175) go('SYNC');
+  } else if (st.screen === 'RECORDING') {
+    if ((x - 120) ** 2 + (y - 190) ** 2 <= 28 * 28) toggleRec();
+  } else if (st.screen === 'SYNC') {
+    if (y >= 152 && y <= 198) triggerSync();
+    else if (x < 60) go('HOME');
+    else if (x > 180) go('SETTINGS');
+  } else if (st.screen === 'SETTINGS') {
+    if (y >= 54 && y < 90) {
+      st.syncModeIdx = (st.syncModeIdx + 1) % 3;
+      document.getElementById('kv-mode').textContent = st.syncModes[st.syncModeIdx];
+      log(`[CFG] SyncMode -> ${st.syncModes[st.syncModeIdx]}`);
+    } else if (y >= 90 && y < 126) {
+      st.apActive = !st.apActive;
+      log(`[WIFI] Config AP -> ${st.apActive ? 'XinLiQiu-v32 (192.168.4.1)' : 'STA mode'}`);
+    } else if (y >= 126 && y < 162) {
+      st.briIdx = (st.briIdx + 1) % 3;
+      log(`[LCD] Brightness -> ${st.briVals[st.briIdx]}%`);
+    } else if (y >= 162 && y < 204) {
+      if (x < 126) go('SELFTEST');
+      else log('[PWR] Deep Sleep requested (GPIO2 EXT0 wake)');
+    }
+  } else if (st.screen === 'SELFTEST') {
+    if (y >= 198) go('SETTINGS');
+  }
+});
+
+function arcRing(r, startDeg, endDeg, width, col) {
+  ctx.beginPath();
+  ctx.strokeStyle = col;
+  ctx.lineWidth = width;
+  ctx.arc(120, 120, r, (startDeg - 90) * Math.PI / 180, (endDeg - 90) * Math.PI / 180);
+  ctx.stroke();
+}
+
+function roundRect(x, y, w, h, rad, fill, stroke) {
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, rad);
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 1; ctx.stroke(); }
+}
+
+function textC(txt, x, y, size, col, weight = 600) {
+  ctx.fillStyle = col;
+  ctx.font = `${weight} ${size}px ui-monospace, SFMono-Regular, Consolas, sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(txt, x, y);
+}
+
+function drawFrame() {
+  ctx.fillStyle = C.bg;
+  ctx.fillRect(0, 0, 240, 240);
+
+  // Update simulated sensors & audio
+  for (let i = 0; i < 4; i++) {
+    const base = st.speechBurst > 0 ? (-18 + Math.random() * 12) : (-50 + Math.random() * 6);
+    st.micDb[i] = st.micDb[i] * 0.72 + base * 0.28;
+  }
+  if (st.speechBurst > 0) st.speechBurst--;
+  const avg = (st.micDb[0] + st.micDb[1] + st.micDb[2] + st.micDb[3]) / 4;
+  const lvl = Math.max(0.06, Math.min(1, (avg + 56) / 48));
+  st.waveform.shift();
+  st.waveform.push(st.recording ? lvl : 0.08);
+  st.pitch = Math.sin(Date.now() / 1300) * 12;
+  st.roll  = Math.cos(Date.now() / 1700) * 14;
+
+  if (st.screen === 'HOME') {
+    arcRing(117, 0, 360, 4, C.card);
+    arcRing(117, 0, st.batteryPct * 3.6, 4, C.green);
+    ctx.beginPath(); ctx.fillStyle = st.audiaOnline ? C.green : C.dim; ctx.arc(76, 32, 4, 0, Math.PI * 2); ctx.fill();
+    textC(st.audiaOnline ? 'AUDIA' : 'LOCAL', 102, 32, 10, C.muted);
+    textC(`${st.batteryPct}%`, 154, 32, 10, C.muted);
+    const now = new Date();
+    textC(`${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`, 120, 56, 20, C.white, 700);
+    ctx.beginPath(); ctx.fillStyle = C.card; ctx.strokeStyle = C.border; ctx.lineWidth = 2; ctx.arc(120, 124, 44, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.fillStyle = C.red; ctx.arc(120, 124, 24, 0, Math.PI * 2); ctx.fill();
+    textC('TAP TO RECORD', 120, 182, 10, C.muted);
+    if (st.uploading) textC(`SYNC ${st.uploadPct}%`, 120, 198, 10, C.blue);
+    else if (st.pending > 0) textC(`${st.pending} PENDING SYNC`, 120, 198, 10, C.amber);
+    else textC('READY', 120, 198, 10, C.green);
+    [0,1,2].forEach(i => { ctx.beginPath(); ctx.fillStyle = i===0 ? C.white : C.border; ctx.arc(108+i*12, 222, i===0?3:2, 0, Math.PI*2); ctx.fill(); });
+  } else if (st.screen === 'RECORDING') {
+    const p = (Date.now() / 16) % 360;
+    arcRing(117, 0, 360, 5, C.redDim);
+    arcRing(117, p, p + 110, 5, C.red);
+    if (Math.floor(Date.now() / 500) % 2 === 0) { ctx.beginPath(); ctx.fillStyle = C.red; ctx.arc(76, 34, 4, 0, Math.PI * 2); ctx.fill(); }
+    textC((st.syncModeIdx === 1 && st.audiaOnline) ? 'LIVE+SD' : 'SD REC', 122, 34, 11, C.white);
+    const mm = String(Math.floor(st.recSec / 60)).padStart(2, '0');
+    const ss = String(st.recSec % 60).padStart(2, '0');
+    textC(`${mm}:${ss}`, 120, 66, 26, C.white, 700);
+    st.waveform.forEach((v, i) => {
+      const hh = Math.max(2, Math.round(v * 28));
+      ctx.fillStyle = v > 0.65 ? C.red : C.white;
+      ctx.fillRect(24 + i * 6, 118 - hh, 4, hh * 2);
+    });
+    if (st.liveSpeaker) textC(`SPEAKER: ${st.liveSpeaker}`, 120, 155, 10, C.green);
+    else if (st.bookmarks > 0) textC(`MARKS: ${st.bookmarks}`, 120, 155, 10, C.amber);
+    else textC('4-MIC ARRAY ACTIVE', 120, 155, 10, C.muted);
+    ctx.beginPath(); ctx.fillStyle = C.card; ctx.strokeStyle = C.red; ctx.lineWidth = 1.5; ctx.arc(120, 190, 22, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    roundRect(111, 181, 18, 18, 3, C.red, null);
+  } else if (st.screen === 'SYNC') {
+    arcRing(117, 0, 360, 4, C.card);
+    if (st.uploading) arcRing(117, 0, st.uploadPct * 3.6, 4, C.blue);
+    else if (st.pending === 0) arcRing(117, 0, 360, 4, C.green);
+    textC('AUDIA SYNC', 120, 34, 10, C.muted);
+    textC(st.uploading ? `${st.uploadPct}%` : `${st.pending}`, 120, 72, 28, st.uploading ? C.blue : (st.pending ? C.amber : C.green), 700);
+    textC(st.uploading ? 'UPLOADING WAV...' : (st.pending ? 'FILES PENDING' : 'ALL SYNCED'), 120, 98, 11, C.white);
+    textC(`TF FREE: ${st.sdFreeMB} MB`, 120, 118, 10, C.muted);
+    textC('HOST: 192.168.1.100:8900', 120, 134, 10, C.dim);
+    roundRect(56, 158, 128, 34, 17, (st.audiaOnline && !st.uploading) ? C.white : C.card, null);
+    textC(st.uploading ? 'SYNCING...' : 'SYNC NOW', 120, 175, 11, (st.audiaOnline && !st.uploading) ? C.bg : C.muted, 700);
+    [0,1,2].forEach(i => { ctx.beginPath(); ctx.fillStyle = i===1 ? C.white : C.border; ctx.arc(108+i*12, 222, i===1?3:2, 0, Math.PI*2); ctx.fill(); });
+  } else if (st.screen === 'SETTINGS') {
+    arcRing(117, 0, 360, 4, C.card);
+    arcRing(117, 0, st.batteryPct * 3.6, 4, C.green);
+    textC('SETTINGS', 120, 32, 10, C.muted);
+    const row = (y, k, v, vc) => {
+      roundRect(34, y, 172, 30, 8, C.card, C.border);
+      ctx.textAlign = 'left'; ctx.fillStyle = C.muted; ctx.font = '600 10px ui-monospace, monospace'; ctx.fillText(k, 44, y + 15);
+      ctx.textAlign = 'right'; ctx.fillStyle = vc; ctx.fillText(v, 196, y + 15);
+    };
+    row(54, 'MODE', st.syncModes[st.syncModeIdx], C.white);
+    row(90, 'WEB', st.apActive ? '192.168.4.1' : '192.168.1.42', st.apActive ? C.amber : C.green);
+    row(126, 'BRIGHT', `${st.briVals[st.briIdx]}%`, C.white);
+    roundRect(34, 164, 86, 32, 8, C.card, C.green); textC('HW TEST', 77, 180, 10, C.green, 700);
+    roundRect(126, 164, 80, 32, 8, C.card, C.border); textC('SLEEP', 166, 180, 10, C.muted, 700);
+    [0,1,2].forEach(i => { ctx.beginPath(); ctx.fillStyle = i===2 ? C.white : C.border; ctx.arc(108+i*12, 222, i===2?3:2, 0, Math.PI*2); ctx.fill(); });
+  } else if (st.screen === 'SELFTEST') {
+    arcRing(118, 0, 360, 1.5, C.border);
+    textC('HW SELF-TEST', 120, 24, 10, C.white, 700);
+    [['ADC',true],['TP',true],['IMU',true],['SD',true]].forEach(([n,ok],i) => {
+      const x = 34 + i * 46;
+      roundRect(x, 38, 42, 18, 4, C.card, ok ? C.green : C.red);
+      textC(n, x + 21, 47, 9, ok ? C.green : C.red, 700);
+    });
+    textC(`VBAT ${st.batteryVolt.toFixed(2)}V  SW1:${st.sw1Count}`, 120, 68, 10, C.muted);
+    ['M1','M2','M3','M4'].forEach((m, i) => {
+      const bx = 46 + i * 40;
+      const norm = Math.max(0.05, Math.min(1, (st.micDb[i] + 60) / 52));
+      const bh = Math.round(norm * 54);
+      roundRect(bx, 80, 26, 56, 2, null, C.border);
+      ctx.fillStyle = norm > 0.72 ? C.red : C.green;
+      ctx.fillRect(bx + 2, 134 - bh, 22, bh);
+      textC(m, bx + 13, 146, 10, C.white);
+    });
+    ctx.beginPath(); ctx.strokeStyle = C.border; ctx.arc(80, 176, 17, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.fillStyle = C.green; ctx.arc(80 + st.roll * 0.4, 176 + st.pitch * 0.4, 4, 0, Math.PI * 2); ctx.fill();
+    textC(`TP:${st.touchX},${st.touchY}`, 152, 170, 9, C.muted);
+    textC(`P:${st.pitch>=0?'+':''}${Math.round(st.pitch)} R:${st.roll>=0?'+':''}${Math.round(st.roll)}`, 152, 183, 9, C.dim);
+    roundRect(84, 202, 72, 22, 11, C.card, C.border);
+    textC('EXIT', 120, 213, 10, C.white);
+  }
+  requestAnimationFrame(drawFrame);
+}
+
+setInterval(() => { if (st.recording) st.recSec++; }, 1000);
+log('[BOOT] XinLiQiu v3.2 Simulator Ready (ES7210 + GC9A01 + CST816D + QMI8658A + TF-01A)');
+drawFrame();
+</script>
+</body>
+</html>
